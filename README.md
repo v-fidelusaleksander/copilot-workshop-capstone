@@ -5,14 +5,16 @@ US stocks valued in PLN — then extend it with your own ideas.
 
 ## Requirements
 
-Node.js 20.9+ (22 LTS recommended), Git, the GitHub Copilot app.
+Node.js 22.12+ and npm. The GitHub Copilot app is optional for extending the project.
 
 ## Start
 
-1. `git clone https://github.com/v-fidelusaleksander/copilot-workshop-capstone.git`
-2. Open the folder in the GitHub Copilot app and **trust it** when asked (this starts the MCP servers).
-3. Starter prompt: coming soon.
-4. When the base app works, pick something from [`docs/ideas.md`](docs/ideas.md) or invent your own.
+1. Run `npm ci`, then `npm run dev`. Open `http://localhost:3000`.
+2. Run `npm run verify` for lint, unit tests and the production build.
+3. Run `npx playwright install chromium` once, then `npm run test:e2e` to check desktop and mobile in Playwright.
+
+The app runs without external requests after installation. See [`docs/plan.md`](docs/plan.md)
+for the valuation and risk conventions, or [`docs/ideas.md`](docs/ideas.md) for workshop extensions.
 
 Included: data in `data/` (historical, offline), skills in `.github/skills/` (lightweight-charts,
 shadcn, impeccable, web-design-guidelines, react-best-practices, composition-patterns, caveman,
