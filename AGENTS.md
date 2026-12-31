@@ -1,4 +1,4 @@
-# AGENTS.md — Panel ryzyka portfela
+# AGENTS.md: Panel ryzyka portfela
 
 Workshop exercise: build a risk dashboard for a fictional portfolio of US stocks valued
 in PLN (risk from stock prices and USD/PLN).
