@@ -5,14 +5,17 @@ US stocks valued in PLN — then extend it with your own ideas.
 
 ## Requirements
 
-Node.js 20.9+ (22 LTS recommended), Git, the GitHub Copilot app.
+Node.js 22 LTS (22.14 or newer), Git, the GitHub Copilot app.
 
 ## Start
 
 1. `git clone https://github.com/v-fidelusaleksander/copilot-workshop-capstone.git`
 2. Open the folder in the GitHub Copilot app and **trust it** when asked (this starts the MCP servers).
-3. Starter prompt: coming soon.
-4. When the base app works, pick something from [`docs/ideas.md`](docs/ideas.md) or invent your own.
+3. Run `npm ci` and `npm run dev`, then open `http://localhost:3000`.
+4. Run `npm run verify` for lint, unit tests, production build and type checking. For browser tests, run `npx playwright install chromium` once and then `npm run test:e2e`.
+5. To extend the app, pick something from [`docs/ideas.md`](docs/ideas.md) or invent your own.
+
+The app reads the bundled files server-side. No API keys or internet access are needed to run it after installing dependencies. Portfolio and benchmark both buy and hold the same stocks, with different initial weights. FX rates use the last published NBP rate on or before each session.
 
 Included: data in `data/` (historical, offline), skills in `.github/skills/` (lightweight-charts,
 shadcn, impeccable, web-design-guidelines, react-best-practices, composition-patterns, caveman,
