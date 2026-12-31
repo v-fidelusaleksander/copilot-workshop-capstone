@@ -11,7 +11,7 @@ Node.js 20.9+ (22 LTS recommended), Git, the GitHub Copilot app.
 
 1. `git clone https://github.com/v-fidelusaleksander/copilot-workshop-capstone.git`
 2. Open the folder in the GitHub Copilot app and **trust it** when asked (this starts the MCP servers).
-3. Paste the prompt from [`docs/starter-prompt.md`](docs/starter-prompt.md) — run it in Autopilot, or in plan mode to review the plan ([`docs/plan.md`](docs/plan.md)) first.
+3. Starter prompt: coming soon.
 4. When the base app works, pick something from [`docs/ideas.md`](docs/ideas.md) or invent your own.
 
 Included: data in `data/` (historical, offline), skills in `.github/skills/` (lightweight-charts,
