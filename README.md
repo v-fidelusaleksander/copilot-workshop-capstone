@@ -7,12 +7,23 @@ US stocks valued in PLN — then extend it with your own ideas.
 
 Node.js 20.9+ (22 LTS recommended), Git, the GitHub Copilot app.
 
-## Start
+## Run locally
 
-1. `git clone https://github.com/v-fidelusaleksander/copilot-workshop-capstone.git`
-2. Open the folder in the GitHub Copilot app and **trust it** when asked (this starts the MCP servers).
-3. Starter prompt: coming soon.
-4. When the base app works, pick something from [`docs/ideas.md`](docs/ideas.md) or invent your own.
+```sh
+npm ci
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000). After installing dependencies, the
+dashboard runs without internet access: it reads only the supplied files in `data/` and
+serves all chart assets locally. The dates and values are historical, not live.
+
+The dashboard shows PLN valuation, historical volatility, drawdown and daily VaR, plus
+position weights and the separate contribution of stock prices and the USD/PLN rate.
+The Polish-language methodology is available at the bottom of the dashboard.
+
+To check the project, run `npm run verify`, then `npx playwright install chromium` (first
+time only) and `npm run test:e2e`. For extensions, see [`docs/ideas.md`](docs/ideas.md).
 
 Included: data in `data/` (historical, offline), skills in `.github/skills/` (lightweight-charts,
 shadcn, impeccable, web-design-guidelines, react-best-practices, composition-patterns, caveman,
