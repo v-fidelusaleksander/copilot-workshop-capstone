@@ -20,6 +20,7 @@ Copied unmodified from upstream at the commits below; each keeps its own licence
 | `shadcn` | https://github.com/shadcn-ui/ui/tree/main/skills/shadcn | `00d00f6a6c64c5854dcfa5be1351d9f00c57383c` | MIT — `LICENSE.md` in the folder |
 | `impeccable` | https://github.com/pbakaus/impeccable/tree/main/.github/skills/impeccable | `98b3a9d307d5e2477bac5fba66b557c8728bf3ad` | Apache-2.0 — `LICENSE`, `NOTICE.md` in the folder |
 | `caveman` | https://github.com/JuliusBrussee/caveman/tree/main/skills/caveman | `95227c7c981aa64e97c2398cb3d704e2612fe4b7` | Apache-2.0 — `LICENSE`, `NOTICE`, `LICENSE-MIT` in the folder |
+| `ponytail` | https://github.com/DietrichGebert/ponytail/tree/main/skills/ponytail | `c01848810e995f356b91dfcf5d1d24fa8c5dda67` | MIT — `LICENSE` in the folder |
 | `react-best-practices` | https://github.com/vercel-labs/agent-skills/tree/main/skills/react-best-practices | `18e8440f8e9eebe072fe1617bf19af957e942a97` | no licence file upstream |
 | `web-design-guidelines` | https://github.com/vercel-labs/agent-skills/tree/main/skills/web-design-guidelines | `18e8440f8e9eebe072fe1617bf19af957e942a97` | no licence file upstream |
 | `composition-patterns` | https://github.com/vercel-labs/agent-skills/tree/main/skills/composition-patterns | `18e8440f8e9eebe072fe1617bf19af957e942a97` | no licence file upstream |

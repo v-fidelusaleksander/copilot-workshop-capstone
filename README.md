@@ -15,9 +15,13 @@ Node.js 20.9+ (22 LTS recommended), Git, the GitHub Copilot app.
 4. When the base app works, pick something from [`docs/ideas.md`](docs/ideas.md) or invent your own.
 
 Included: data in `data/` (historical, offline), skills in `.github/skills/` (lightweight-charts,
-shadcn, impeccable, web-design-guidelines, react-best-practices, composition-patterns, caveman),
+shadcn, impeccable, web-design-guidelines, react-best-practices, composition-patterns, caveman,
+ponytail),
 MCP servers in `.mcp.json` (Context7, Playwright). Context7 works without a key but has low
 per-IP limits; with a free key from context7.com add it to your user-level MCP config.
+Two optional modes: say *"caveman"* for terse answers (style only) or *"ponytail"* for a
+"lazy senior dev" who makes the smallest sufficient change and replies briefly (scope of the
+work); stop either with *"normal mode"* (or *"stop caveman"* / *"stop ponytail"*).
 The `solution` branch has a reference result — peek only if stuck.
 
 Data: S&P 500 prices 2013–2018 and NBP USD/PLN rates, for education only — not investment advice.
