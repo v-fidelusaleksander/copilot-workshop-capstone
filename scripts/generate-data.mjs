@@ -99,6 +99,10 @@ async function v7(fileName, variant) {
   }
   rows.forEach((r) => ws.addRow(r));
   ws.getColumn(4).numFmt = "dd.mm.yyyy";
+  // P-005: a raw Excel serial typed into a "General" cell (not a formatted date).
+  ws.eachRow((row) => {
+    if (row.getCell(1).value === "P-005") row.getCell(4).numFmt = "General";
+  });
 
   const notes = wb.addWorksheet("Notatki");
   notes.addRow(["Notatki do arkusza (nie importować)"]);

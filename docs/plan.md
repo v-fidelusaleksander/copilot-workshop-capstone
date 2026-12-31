@@ -261,6 +261,6 @@ If Playwright browsers are missing, run `npm run setup:browsers` once.
 - [ ] With `RATES_SOURCE=auto` and no network the app still works and shows the
       fallback warning; with network it shows live NBP rates.
 - [ ] No file in `data/` was modified; no secrets; no new runtime dependencies
-      beyond shadcn/ui's own (`class-variance-authority`, `clsx`, `tailwind-merge`,
-      `lucide-react`, Radix/Base UI packages).
+      beyond shadcn/ui's own (`class-variance-authority`, `clsx`/`tailwind-merge` or `cn`,
+      `lucide-react`, `tw-animate-css`, `shadcn`, Radix/Base UI packages).
 - [ ] `README.md` has a short "Status" section describing what was built.

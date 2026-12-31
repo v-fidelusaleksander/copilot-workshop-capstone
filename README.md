@@ -118,7 +118,7 @@ can also fall back to the Next.js docs bundled in `node_modules/next/dist/docs/`
 | `data/portfel_export_2026-11.csv` | back-office export: `;`, decimal commas, BOM |
 | `data/fixtures/nbp-table-a-last30.json` | real NBP table A, 30 business days up to 2026-12-31, for offline use |
 
-Regenerate the spreadsheets with `npm run data:generate` (deterministic).
+Regenerate the spreadsheets with `npm run data:generate` (deterministic content; only zip timestamps differ).
 
 ## Exchange rates and corporate networks
 
