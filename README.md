@@ -85,8 +85,10 @@ Pinned upstream commits and licences: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOT
 | `context7` | remote HTTP, `https://mcp.context7.com/mcp` | up-to-date library docs (Next.js 16, exceljs, Vitest, Playwright…) |
 | `playwright` | local, `npx @playwright/mcp@0.0.88` | lets Copilot open the running app in a browser, click and take screenshots |
 
-The Copilot app may ask you to trust the repository before it starts repository MCP
-servers — accept it.
+**Trust the folder.** Repository MCP servers from `.mcp.json` are only started for
+*trusted* folders — when the Copilot app shows the repository-trust prompt, accept it
+(in the Copilot CLI: answer "Yes" to the folder-trust question). Skills load either way.
+The Playwright server downloads `@playwright/mcp` via `npx` on first use.
 
 **Context7 limits:** it works **without an API key**, but anonymous usage has low,
 unpublished rate limits **per IP address** — a whole training room behind one
