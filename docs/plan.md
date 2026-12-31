@@ -209,8 +209,10 @@ Header names differ between versions. Map (case-insensitive, trimmed) aliases:
 
 Use **shadcn/ui** (skill: `shadcn`) for `card`, `table`, `badge`, `select`/`tabs`,
 `alert`: run `npx shadcn@latest init` (defaults, neutral) then `add` the
-components. If the shadcn CLI cannot reach the network, build the same with plain
-Tailwind and note it in the summary.
+components. `shadcn init` may add `next/font/google` to `layout.tsx` — remove it
+(system fonts only, see §1) and check it did not add unrelated packages. If the
+shadcn CLI cannot reach the network, build the same with plain Tailwind and note it
+in the summary.
 
 - Layout: top nav with **Wycena** (`/`), **Raport importu** (`/import`),
   **Porównanie wersji** (`/compare`); footer: "Dane fikcyjne — warsztat GitHub Copilot".
