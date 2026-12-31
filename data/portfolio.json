@@ -1,0 +1,22 @@
+{
+  "name": "Portfel przykładowy",
+  "baseCurrency": "PLN",
+  "initialValuePln": 1000000,
+  "startDate": "2013-02-08",
+  "rebalancing": "none",
+  "weights": {
+    "AAPL": 0.12,
+    "MSFT": 0.1,
+    "AMZN": 0.1,
+    "GOOGL": 0.08,
+    "NVDA": 0.05,
+    "JPM": 0.08,
+    "JNJ": 0.08,
+    "XOM": 0.07,
+    "KO": 0.07,
+    "PG": 0.06,
+    "BA": 0.07,
+    "DIS": 0.06,
+    "VZ": 0.06
+  }
+}

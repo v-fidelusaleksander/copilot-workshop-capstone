@@ -1,266 +1,180 @@
-# Build plan — base version of "Portfel walutowy"
+# Build plan — "Panel ryzyka portfela"
 
-This plan turns the starter into a working base app. It is written so that the
-GitHub Copilot app (plan mode or Autopilot) can execute it **phase by phase**,
-verifying each phase before moving on. You may edit this plan before running it.
+This plan builds the base app **from an almost empty repository** (only data, skills
+and docs exist). It is written so the GitHub Copilot app can execute it phase by
+phase — in **plan mode** (review and adjust first) or in **Autopilot**. Every phase
+ends with a verification step; do not start the next phase until it passes.
 
-## 0. Goal and scope
+## 0. Goal
 
-The investment team keeps a foreign-currency portfolio in an Excel file that has
-been copied, renamed and "fixed" many times (an EUC — end-user computing — risk).
-The base app must:
+A fictional Polish investor holds a portfolio of US stocks valued in **PLN**. Risk
+comes from two sources: **stock prices** (in USD) and the **USD/PLN** exchange rate.
+The app shows how the portfolio did, how risky it is and what could hurt it.
 
-1. **Import** every portfolio file in `data/` (3 × `.xlsx`, 1 × `.csv`), normalise
-   it to one data model and produce a **validation report** (what was wrong, where).
-2. **Value** the portfolio in **PLN** using NBP table A mid rates
-   (live API, with an offline fixture fallback for blocked networks).
-3. **Compare** two versions of the file (added / removed / changed positions).
-4. Be covered by **unit tests (Vitest)** and **E2E tests (Playwright)**.
+| Page | Route | What it shows |
+|---|---|---|
+| Pulpit | `/` | portfolio value in PLN vs benchmark, KPIs, P&L split stocks vs USD/PLN, drawdown, editable weights |
+| Spółka | `/company/[ticker]` | candlestick chart with volume and moving averages |
+| Ryzyko | `/risk` | correlation heat-map, risk contributions, VaR/ES (3 methods, 95/99 %), return histogram |
+| Stres-testy | `/stress` | historical and hypothetical scenarios |
 
-Out of scope for the base version (see `docs/ideas.md`): charts, auth, a database,
-file upload, editing data, deployment.
+Everything runs **offline** from `data/` — no runtime API calls.
 
 ## 1. Constraints
 
-- Stack is fixed: Next.js 16 App Router + TypeScript, Tailwind CSS v4, `exceljs`
-  for `.xlsx`, `zod` for API/query validation, Vitest, Playwright. Do not add a
-  database, ORM, state library or charting library in the base version.
-- This is **not the Next.js from your training data**: read
-  `node_modules/next/dist/docs/` or use the **Context7** MCP server before using
-  an API you are unsure about (async `searchParams`/`params`, route handlers, etc.).
-- All parsing / validation / valuation / comparison logic lives in **pure,
-  framework-free TypeScript under `src/lib/`** so it can be unit-tested without
-  Next.js. Pages and route handlers stay thin.
-- Data files are read **server-side only** from `data/` (`process.cwd()`); never
-  modify them. Everything in them is fictional.
-- No build-time network downloads (no `next/font/google`, no remote images).
-- UI language: **Polish** labels; code, identifiers and comments in English.
-- Money: keep full precision in calculations; round only for display
-  (`Intl.NumberFormat("pl-PL", { style: "currency", currency: "PLN" })`).
+- **Stack:** Next.js 16 (App Router, TypeScript, Turbopack), Tailwind CSS v4, shadcn/ui,
+  **TradingView Lightweight Charts v5** (`lightweight-charts@^5`), shadcn charts
+  (Recharts), `zod`, Vitest, Playwright. No database, no state library, no other chart library.
+- **Charts:**
+  - **Every time series → Lightweight Charts v5** (use the `lightweight-charts` skill):
+    candlesticks + volume, moving averages, portfolio vs benchmark, drawdown. Use the v5
+    API (`chart.addSeries(CandlestickSeries, …)`, panes / price scales). **Keep the
+    TradingView attribution logo enabled** (default `layout.attributionLogo: true`).
+  - **Statistical charts → shadcn `chart` (Recharts)** (use the `shadcn` skill): return
+    histogram with VaR lines, risk contributions, stress-test bars.
+  - The correlation heat-map is a plain **Tailwind CSS grid** (no chart library).
+- **Architecture:** all maths in **pure TypeScript functions in `src/lib/`** with unit
+  tests on known values. Pages stay thin: load data on the server, call `src/lib`, pass
+  small serialisable props to client chart components.
+- `data/` is **read-only**. Read it server-side only (`fs` + `process.cwd()`), parse once,
+  cache in module scope.
+- **No build-time or runtime network access:** no `next/font/google`, no remote images,
+  no external APIs.
+- UI labels in **Polish**, code in English. Format PLN with
+  `Intl.NumberFormat("pl-PL", { style: "currency", currency: "PLN" })` and percentages
+  with `pl-PL`. Full precision in calculations; round only for display.
+- Next.js 16 differs from older versions: read `node_modules/next/dist/docs/` or use the
+  **Context7** MCP server before using an API you are unsure about (async
+  `params`/`searchParams`, etc.).
 
-## 2. Target structure
+## 2. Data (`data/`, read-only)
+
+| File | Format |
+|---|---|
+| `prices.csv` | `date,open,high,low,close,volume,Name` — daily OHLCV in USD for 29 S&P 500 stocks, 1259 trading days each, **2013-02-08 → 2018-02-07**, sorted by `Name`, `date`. Split-adjusted, **not** dividend-adjusted (price return). |
+| `companies.json` | `[{ ticker, name, sector }]` — 29 companies in 8 sectors (`Technology`, `Financials`, `Health Care`, `Energy`, `Consumer Staples`, `Consumer Discretionary`, `Industrials`, `Telecommunications`). |
+| `usdpln_nbp.json` | `{ source, currency, table, from, to, rates: [{ date, mid, no }] }` — NBP table A USD mid rate (PLN per 1 USD), 2013-02-01 → 2018-02-07. |
+| `portfolio.json` | default portfolio `{ name, baseCurrency: "PLN", initialValuePln: 1000000, startDate: "2013-02-08", rebalancing: "none", weights: { TICKER: weight } }` — 13 holdings, weights sum to 1. |
+
+## 3. Methodology (implement exactly — the tests depend on it)
+
+`D` = the 1259 trading dates of `prices.csv` (identical for all tickers), `t0` = first date, `T` = last date.
+
+1. **FX alignment.** `fx(d)` = NBP mid on `d`, or the **most recent earlier** NBP rate
+   (forward fill — 35 US trading days are Polish holidays). `fx(t0) = 3.1056`, `fx(T) = 3.3677`.
+2. **Portfolio (buy-and-hold, no rebalancing).** On `t0` invest `V0 · w_i` PLN in each
+   holding: `shares_i = V0 · w_i / (close_i(t0) · fx(t0))`.
+   `V_usd(d) = Σ shares_i · close_i(d)`; `V(d) = V_usd(d) · fx(d)`.
+3. **Benchmark.** The same method with **equal weights across all 29 stocks** and the same `V0`.
+4. **Returns.** Simple daily returns `r_t = V(t)/V(t−1) − 1` (1258 returns).
+5. **KPIs** (risk-free rate 0):
+   - total return `V(T)/V0 − 1`; annualised return `(V(T)/V0)^(252/N) − 1` with `N = 1258`;
+   - annualised volatility `stdev(r) · √252` (sample stdev, `n − 1`);
+   - max drawdown `min_t (V(t) / max_{s≤t} V(s) − 1)`, plus the drawdown series for the chart;
+   - Sharpe `mean(r) · 252 / volatility`.
+6. **P&L split** (sums exactly to `V(T) − V0`): stocks `V_usd(T) · fx(t0) − V0`;
+   USD/PLN `V_usd(T) · (fx(T) − fx(t0))`. Provide both as time series as well.
+7. **Asset returns for risk.** Daily PLN returns of each holding
+   `R_i,t = close_i(t)·fx(t) / (close_i(t−1)·fx(t−1)) − 1` over the full history.
+   **Current (drifted) weights** `w_i(T) = shares_i·close_i(T)·fx(T) / V(T)`.
+   Risk portfolio returns `rp_t = Σ w_i(T) · R_i,t`. Current value `V(T)`.
+8. **Correlation** (Pearson) of the `R_i` of all holdings **plus a `USD/PLN` row/column**
+   (`fx(t)/fx(t−1) − 1`).
+9. **Risk contribution** with the sample covariance `Σ` of `R`:
+   `RC_i = w_i (Σw)_i / (wᵀΣw)`, so `Σ RC_i = 1`.
+10. **VaR / ES**: 1-day, reported as a positive loss fraction and in PLN on `V(T)`, for `α ∈ {0.95, 0.99}`:
+    - **Historical:** sort `rp` ascending, `k = ceil((1−α)·n)`; `VaR = −rp_(k)` (k-th smallest,
+      1-based); `ES = −mean(k smallest)`.
+    - **Parametric (normal):** `μ`, `σ` of `rp`; `z_0.95 = 1.6448536`, `z_0.99 = 2.3263479`;
+      `VaR = −(μ − zσ)`, `ES = −(μ − σ·φ(z)/(1−α))`.
+    - **Monte Carlo:** multivariate normal of the asset returns (sample mean vector +
+      covariance, Cholesky), **10 000** scenarios, PRNG **mulberry32 seeded with 42**,
+      Box–Muller normals, portfolio return with `w(T)`, then the historical formula on the
+      simulated returns. Same seed ⇒ identical result.
+11. **Histogram.** 50 equal-width bins of `rp`, with vertical lines at `−VaR95` and `−VaR99` (historical).
+12. **Stress tests** on the current positions `v_i = w_i(T)·V(T)`:
+    - Historical (from the close of the first date to the close of the last date):
+      `Sierpień 2015` 2015-08-17 → 2015-08-25; `Styczeń–luty 2016` 2015-12-31 → 2016-02-11;
+      `Luty 2018` 2018-01-26 → 2018-02-07. Impact `Σ v_i · (close_i(b)·fx(b) / (close_i(a)·fx(a)) − 1)`,
+      also split into a stock part and an FX part.
+    - Hypothetical: `Akcje −20%` (all USD prices × 0.8), `USD/PLN +10%`, `USD/PLN −10%`,
+      `Technologia −30%` (sector `Technology` only). Impact in PLN and as % of `V(T)`.
+13. **Moving averages** (company page): SMA 20, 50 and 200 of `close` (no value until enough data).
+
+### Reference values for the default `portfolio.json` — unit tests must reproduce them
+
+| Metric | Expected |
+|---|---|
+| `V(T)` | 3 601 506.57 PLN |
+| total / annualised return | 260.15 % / 29.26 % |
+| annualised volatility | 17.06 % |
+| Sharpe | 1.591 |
+| max drawdown | −17.26 % (trough 2016-02-11) |
+| benchmark `V(T)` | 2 973 374.08 PLN (+197.34 %) |
+| P&L stocks / USD/PLN | 2 321 209.97 / 280 296.60 PLN |
+| current weight NVDA / AMZN | 27.85 % / 16.28 % |
+| risk contribution NVDA / AMZN | 43.25 % / 17.19 % |
+| correlation AAPL–MSFT / portfolio–USD/PLN | 0.4510 / 0.4533 |
+| historical VaR95 / ES95 | 1.8380 % / 2.5948 % (VaR95 = 66 193.96 PLN) |
+| historical VaR99 / ES99 | 3.1255 % / 3.9074 % |
+| parametric VaR95 / VaR99 | 1.8512 % / 2.6795 % |
+| parametric ES95 / ES99 | 2.3591 % / 3.0913 % |
+| Monte Carlo VaR95 | within ±10 % of the parametric VaR95; identical on every run |
+| stress Sierpień 2015 / Styczeń–luty 2016 / Luty 2018 | −532 852.57 / −597 310.88 / −128 320.09 PLN |
+| Akcje −20 % / USD/PLN +10 % / Technologia −30 % | −720 301.31 / +360 150.66 / −568 340.58 PLN |
+
+## 4. Weights in the UI
+
+Weights live in the URL, so every page is server-rendered and linkable:
+`?w=AAPL:12,MSFT:10,…` (percent). Missing or invalid → defaults from `portfolio.json`;
+validate with `zod`; normalise to 100 %; ignore unknown tickers with a visible notice.
+A client component **"Wagi portfela"** on Pulpit lets the user edit any of the 29 stocks,
+shows the sum and has **Normalizuj**, **Przywróć domyślne** and **Przelicz** (updates the URL).
+Navigation links keep the current `w` parameter, so Ryzyko and Stres-testy use the same weights.
+
+## 5. Target structure (suggested)
 
 ```
-src/
-  lib/
-    portfolio/types.ts        # Position, Issue, ImportResult, Rates, ValuedPosition ...
-    import/
-      headers.ts              # header aliases + header-row detection
-      values.ts               # parseDecimal, parseDate, normalizeCurrency
-      read-xlsx.ts            # exceljs -> raw rows (string|number|Date|null)
-      read-csv.ts             # ';' CSV with quotes + BOM -> raw rows
-      import-file.ts          # raw rows -> ImportResult (positions + issues + stats)
-      sources.ts              # registry of the 4 data files (id, label, path)
-    rates/
-      nbp.ts                  # live NBP client with timeout
-      fixture.ts              # reads data/fixtures/nbp-table-a-last30.json
-      get-rates.ts            # RATES_SOURCE=auto|nbp|fixture + fallback
-    valuation/value.ts        # valuePortfolio(positions, rates)
-    compare/compare.ts        # compareVersions(a, b)
-  app/
-    page.tsx                  # dashboard (valuation)
-    import/page.tsx           # validation report
-    compare/page.tsx          # version comparison
-    api/sources/route.ts      # GET list of sources
-    api/import/route.ts       # GET ?source=
-    api/rates/route.ts        # GET ?mode=
-    api/valuation/route.ts    # GET ?source=&mode=
-    api/compare/route.ts      # GET ?from=&to=
-  components/                 # shared UI (shadcn/ui components land in components/ui)
-tests/
-  unit/*.test.ts
-  e2e/*.spec.ts
+src/lib/data/        load-prices.ts, load-fx.ts, load-companies.ts, load-portfolio.ts   (server-only)
+src/lib/math/        stats.ts (mean, stdev, quantile, cov, corr, cholesky), random.ts (mulberry32, normal)
+src/lib/portfolio/   fx-align.ts, portfolio.ts, kpis.ts, decomposition.ts, weights.ts
+src/lib/risk/        returns.ts, correlation.ts, contribution.ts, var.ts, histogram.ts
+src/lib/stress/      scenarios.ts
+src/lib/indicators/  sma.ts
+src/components/charts/  client chart components (Lightweight Charts / shadcn chart)
+src/app/             page.tsx, company/[ticker]/page.tsx, risk/page.tsx, stress/page.tsx
+tests/unit/*.test.ts   tests/e2e/*.spec.ts
 ```
 
-## 3. Data contract
+## 6. Phases
 
-### 3.1 Sources (`src/lib/import/sources.ts`)
+| # | Phase | Verify |
+|---|---|---|
+| 1 | **Scaffold.** `create-next-app` refuses a non-empty folder, so scaffold into a temp folder and move it in: `npx create-next-app@16 scaffold-tmp --ts --app --tailwind --eslint --src-dir --import-alias "@/*" --use-npm --turbopack --yes --disable-git --skip-install`, move everything except its `README.md` into the repo root, merge its `AGENTS.md` block into ours (keep ours on top), delete `scaffold-tmp`, set `"name"` in `package.json` to `copilot-workshop-capstone`. Remove `next/font/google` (system font stack). In `next.config.ts` remove `cacheComponents`/`partialPrefetching` if present. `npm install`, then `npm install lightweight-charts@^5 zod` and `npm install -D vitest @playwright/test`. Add `vitest.config.ts` (`@` alias, node env, `tests/unit`), `playwright.config.ts` (`tests/e2e`, `webServer: npm run dev`), scripts `test`, `test:e2e`, `setup:browsers` (`playwright install chromium`), `typecheck` (`next typegen && tsc --noEmit`), `verify` (`lint && typecheck && test && build`). Add Playwright output folders to `.gitignore`; exclude `.github/**` from ESLint. Run `npx shadcn@latest init` (defaults; remove any `next/font/google` it adds) and `npx shadcn@latest add card button input badge table tabs chart alert select`. | `npm run verify` green; `npm run dev` serves a page |
+| 2 | **Data loaders + FX alignment** with tests (29 tickers × 1259 rows, first/last date, forward-filled `fx`, `fx(t0)`, `fx(T)`). | `npm test` |
+| 3 | **Math core:** stats, SMA, mulberry32 (+ determinism test), Cholesky (test on a known 3×3 matrix); small hand-computed fixtures. | `npm test` |
+| 4 | **Portfolio:** buy-and-hold, benchmark, KPIs, P&L split, weights URL parser — tests against §3 reference values. | `npm test` |
+| 5 | **Risk & stress:** correlation, contributions, VaR/ES (3 methods), histogram, scenarios — tests against §3 reference values. | `npm test` |
+| 6 | **Layout & Pulpit:** top nav (Pulpit, Ryzyko, Stres-testy, a "Spółka" select), footer "Dane historyczne 2013–2018, cele edukacyjne — nie stanowi rekomendacji". KPI cards; LW chart portfolio vs benchmark (two lines + legend); LW drawdown area chart; P&L split card (stocks vs USD/PLN, sign colours); holdings table (ticker links to company page, weight at start and now, value PLN); "Wagi portfela" editor. | `npm run build`; check in the browser with the Playwright MCP server |
+| 7 | **Spółka** `/company/[ticker]`: LW candlesticks + volume histogram (own pane or price scale) + SMA 20/50/200 lines with legend; company name, sector, last close, 5-year return; unknown ticker → `notFound()`. | build + browser |
+| 8 | **Ryzyko:** correlation grid (Tailwind, diverging colour scale, values shown, `USD/PLN` included), risk-contribution bar chart, VaR/ES table (3 methods × 95/99 %, % and PLN), histogram with VaR lines. | build + browser |
+| 9 | **Stres-testy:** table + bar chart of all 7 scenarios (PLN, % of value, stock/FX split for historical ones) with a one-line description of each. | build + browser |
+| 10 | **E2E** (Playwright, one spec per page): Pulpit shows KPIs and a chart `canvas`; editing a weight + "Przelicz" changes the URL and the portfolio value; `/company/AAPL` renders a chart and `/company/XXXX` returns 404; Ryzyko shows the VaR table and the `USD/PLN` correlation row; Stres-testy lists all 7 scenarios. | `npm run test:e2e` (`npm run setup:browsers` once) |
+| 11 | **Review:** run the `web-design-guidelines` skill on `src/app` and `src/components` and fix the findings; add a short "Status" section to `README.md`. | `npm run verify` + `npm run test:e2e` |
 
-| id         | file                                       | label (UI)                   |
-|------------|--------------------------------------------|------------------------------|
-| `v3`       | `data/portfel_v3.xlsx`                      | v3 (marzec 2026)             |
-| `v7`       | `data/portfel_v7_FINAL.xlsx`                | v7 FINAL (wrzesień 2026)     |
-| `v7-ania`  | `data/portfel_v7_FINAL_poprawki_Ania.xlsx`  | v7 FINAL + poprawki Ani      |
-| `csv-2026-11` | `data/portfel_export_2026-11.csv`        | Eksport CSV (listopad 2026)  |
+Chart components are client components (`"use client"`): create the chart in
+`useEffect`, dispose it on unmount (`chart.remove()`), follow the container width, and
+receive data as props with LW times as `"YYYY-MM-DD"` strings. Never import the
+`fs`-based loaders in client components.
 
-Default source in the UI: `v7-ania`.
+## 7. Acceptance criteria
 
-### 3.2 Canonical position
-
-```ts
-type Position = {
-  id: string;                 // "P-001"
-  currency: string;           // ISO code, upper-case; "PLN" allowed
-  amount: number;             // units of currency; may be negative (warning)
-  purchaseDate: string | null;// ISO "YYYY-MM-DD"
-  purchaseRate: number | null;// PLN per 1 unit
-  account: string | null;
-  note: string | null;
-  limitPln: number | null;    // optional column
-  source: { file: string; sheet: string | null; row: number }; // 1-based row in the file
-};
-type Issue = {
-  severity: "error" | "warning";
-  code: IssueCode;
-  message: string;            // Polish, human-readable
-  sourceId: string; row: number | null; field: keyof Position | null;
-  positionId: string | null; rawValue: string | null;
-};
-```
-
-Rows with at least one **error** are excluded from `positions` (but listed in the
-report). Rows with only **warnings** are kept.
-
-### 3.3 Header detection (`headers.ts`)
-
-Header names differ between versions. Map (case-insensitive, trimmed) aliases:
-
-| field          | aliases                                              |
-|----------------|------------------------------------------------------|
-| `id`           | `Nr`, `ID`, `ID pozycji`, `id`                       |
-| `currency`     | `Waluta`, `Kod waluty`, `waluta`                     |
-| `amount`       | `Kwota`, `Ilość`, `kwota`                            |
-| `purchaseDate` | `Data zakupu`, `Data transakcji`, `data`             |
-| `purchaseRate` | `Kurs zakupu`, `Kurs PLN`, `Kurs zakupu (PLN)`, `kurs_zakupu` |
-| `account`      | `Konto`, `Portfel`, `portfel`                        |
-| `note`         | `Uwagi`, `Komentarz`, `komentarz`                    |
-| `limitPln`     | `Limit PLN`                                          |
-
-- The header row is the **first row within the first 10 rows** where ≥ 3 cells map
-  to known fields (v7 files have a title row and a blank row first).
-- For `.xlsx`, use the **first worksheet that has such a header row** (skip
-  sheets like `Notatki`).
-- Unknown columns are ignored. Missing required columns (`id`, `currency`,
-  `amount`) → a file-level error.
-- Skip completely empty rows.
-
-### 3.4 Value normalisation (`values.ts`)
-
-- **Numbers** (`parseDecimal`): JS number → as is. String → strip spaces and
-  non-breaking spaces; if it contains both `.` and `,`, the **last** one is the
-  decimal separator and the other is a thousands separator; a single `,` is the
-  decimal separator. `"1 250,50"` → 1250.5, `"12.000,00"` → 12000,
-  `"4,2655"` → 4.2655, `"3.8612"` → 3.8612. A number stored as text →
-  warning `NUMBER_AS_TEXT`. Unparseable → error `INVALID_NUMBER`.
-- **Dates** (`parseDate`), output ISO `YYYY-MM-DD` (use UTC, never local time):
-  - JS `Date` (Excel date cell) → as is.
-  - Number between 20000 and 80000 → Excel 1900 serial
-    (`46067` → `2026-02-14`), warning `DATE_SERIAL`.
-  - `YYYY-MM-DD` → as is. `DD.MM.YYYY` → OK.
-  - `MM/DD/YYYY` → parse as US format, warning `DATE_US_FORMAT`.
-  - Empty → warning `MISSING_DATE`. Anything else → error `INVALID_DATE`.
-- **Currency** (`normalizeCurrency`): trim + upper-case silently (`"usd "` → `USD`).
-  Aliases `EURO`→`EUR`, `ZŁ`/`ZL`→`PLN` → warning `CURRENCY_ALIAS`. Empty →
-  error `MISSING_CURRENCY`. Not `PLN` and not in the NBP table A codes from the
-  fixture → error `UNKNOWN_CURRENCY`.
-- **id**: trimmed; empty → error `MISSING_ID`.
-- **amount**: empty → error `MISSING_AMOUNT`; negative → warning `NEGATIVE_AMOUNT`.
-- **purchaseRate**: empty → warning `MISSING_PURCHASE_RATE` (position is valued but
-  has no P&L).
-- **Duplicates**: a row whose normalised fields are identical to an earlier row →
-  dropped, warning `DUPLICATE_ROW`. Same `id` with different content → error
-  `DUPLICATE_ID` on the later row.
-
-### 3.5 Known data problems (must all be detected)
-
-| source        | rows | expected findings (at least)                                                                 | valid positions |
-|---------------|------|----------------------------------------------------------------------------------------------|-----------------|
-| `v3`          | 14   | `DUPLICATE_ROW` P-008; `MISSING_AMOUNT` P-013; `NUMBER_AS_TEXT` P-006                         | 12              |
-| `v7`          | 19   | title row before header; `DUPLICATE_ROW` P-007; `UNKNOWN_CURRENCY` P-014 (`XYZ`); `MISSING_CURRENCY` P-017; `CURRENCY_ALIAS` P-006 (`EURO`); `DATE_SERIAL` P-005; `DATE_US_FORMAT` P-007; `NUMBER_AS_TEXT` P-002, P-018 (`12.000,00` → 12000) | 16 |
-| `v7-ania`     | 20   | sheet named `Portfel (2)`; `MISSING_ID` (GBP row); `MISSING_CURRENCY` P-017; `CURRENCY_ALIAS` P-019 (`ZŁ`→PLN) | 18 |
-| `csv-2026-11` | 21   | BOM + `;` + quoted field with `;`; `MISSING_CURRENCY` P-022; `MISSING_PURCHASE_RATE` P-022; `NEGATIVE_AMOUNT` P-021 | 20 |
-
-## 4. Exchange rates (`src/lib/rates/`)
-
-- Live: `GET https://api.nbp.pl/api/exchangerates/tables/a/?format=json`
-  (no API key; returns the latest table A; `mid` is PLN per **1** unit, also for
-  JPY/HUF). Single request per page render; `AbortSignal.timeout(NBP_TIMEOUT_MS)`
-  (default 3000 ms). Cache with Next.js fetch revalidation of 1 hour.
-- Fixture: `data/fixtures/nbp-table-a-last30.json` — the verbatim NBP response of
-  `/tables/a/last/30/`; use the **last** element as "latest".
-- `getRates(mode)` where `mode = RATES_SOURCE` env (`auto` default | `nbp` | `fixture`),
-  overridable per request with `?mode=`:
-  - `auto`: try live, on any error/timeout fall back to fixture and set
-    `warning: "NBP API niedostępne — użyto kursów offline z <date>"`.
-  - `nbp`: live only, throw on error. `fixture`: never touch the network.
-- Result: `{ source: "nbp" | "fixture", table: string, effectiveDate: string,
-  rates: Record<string, number> /* includes PLN: 1 */, warning?: string }`.
-- Never import from `fixture.ts`/`nbp.ts` in client components.
-
-## 5. Valuation and comparison
-
-- `valuePortfolio(positions, rates)` → per position: `rate`, `valuePln = amount × rate`,
-  `costPln = amount × purchaseRate` (null if no purchase rate),
-  `pnlPln = valuePln − costPln`, `pnlPct`, `limitBreached = limitPln != null && valuePln > limitPln`.
-  Totals: overall value/cost/P&L, and grouped by `currency` and by `account`.
-  A currency missing from `rates` → position excluded with error `NO_RATE`.
-- `compareVersions(a, b)` on the **imported positions** matched by `id`:
-  `added`, `removed`, `changed` (list of `{ field, before, after }` for `currency`,
-  `amount`, `purchaseDate`, `purchaseRate`, `account`, `note`, `limitPln`),
-  `unchangedCount`, and `skipped`: IDs that have an import **error** on either
-  side (plus rows without ID) — they are reported as "pominięte — błędy importu",
-  never as added/removed.
-  Compare **normalised** values: `"4,2504"` vs `4.2504` is *not* a change.
-  Expected `v7` → `v7-ania`: removed `P-011`; added `P-019`, `P-020`;
-  changed `P-003` (amount 12000 → 15000, note), `P-016` (limitPln 200000 → 170000 only);
-  skipped `P-014` (invalid in `v7`), `P-017` (invalid in both) and the row without ID.
-
-## 6. UI
-
-Use **shadcn/ui** (skill: `shadcn`) for `card`, `table`, `badge`, `select`/`tabs`,
-`alert`: run `npx shadcn@latest init` (defaults, neutral) then `add` the
-components. `shadcn init` may add `next/font/google` to `layout.tsx` — remove it
-(system fonts only, see §1) and check it did not add unrelated packages. If the
-shadcn CLI cannot reach the network, build the same with plain Tailwind and note it
-in the summary.
-
-- Layout: top nav with **Wycena** (`/`), **Raport importu** (`/import`),
-  **Porównanie wersji** (`/compare`); footer: "Dane fikcyjne — warsztat GitHub Copilot".
-- Source selection through URL search params (`?source=v7-ania`), so pages are
-  server-rendered and linkable; a small client component may change the param.
-- `/` Wycena: source selector; **rates badge** ("NBP na żywo, tabela … z YYYY-MM-DD"
-  or "Kursy offline (fixture) z YYYY-MM-DD") plus the fallback warning if any;
-  KPI cards (wartość PLN, koszt, wynik, liczba pozycji, przekroczone limity);
-  table of positions (ID, waluta, ilość, kurs NBP, wartość PLN, wynik, limit
-  status) with breached limits highlighted; summary by currency; link to the
-  import report showing the number of errors/warnings.
-- `/import`: source selector; counts (rows read, valid positions, errors,
-  warnings); issue table (severity badge, code, row, position ID, field, raw
-  value, message) sorted errors first.
-- `/compare`: two selectors (`from`, `to`; default `v7` → `v7-ania`); sections
-  Dodane / Usunięte / Zmienione (field-level before → after) / Pominięte.
-- Accessible: semantic table markup, labels on selects, numbers right-aligned
-  with `tabular-nums`, `lang="pl"`.
-
-API route handlers return JSON of the same lib results, validate query params with
-`zod` and answer `400` with `{ error }` for invalid input.
-
-## 7. Phases (execute in order; verify after each)
-
-| # | Phase | Done when |
-|---|-------|-----------|
-| 1 | Types + `values.ts` + `headers.ts` with unit tests (every rule in §3.3–3.4) | `npm test` green |
-| 2 | `read-xlsx.ts`, `read-csv.ts`, `import-file.ts`, `sources.ts` + tests asserting §3.5 table | `npm test` green |
-| 3 | Rates (`nbp.ts`, `fixture.ts`, `get-rates.ts`) + tests (fixture mode; auto mode falls back when `fetch` is mocked to reject; JPY rate per 1 unit) — **unit tests must not hit the network** | `npm test` green |
-| 4 | Valuation + comparison + tests (hand-computed values from the fixture; §5 expected diff) | `npm test` green |
-| 5 | API routes | `npm run build`; `curl` each route on `npm run dev` |
-| 6 | UI pages (shadcn/ui) | `npm run build`; pages render in the browser (Playwright MCP) |
-| 7 | E2E tests (`RATES_SOURCE=fixture` is set by `playwright.config.ts`) | `npm run test:e2e` green |
-| 8 | Final review: `web-design-guidelines` skill on `src/app` + fix findings; update README "Status" section | `npm run verify` and `npm run test:e2e` green |
-
-If Playwright browsers are missing, run `npm run setup:browsers` once.
-
-## 8. Acceptance criteria (base version)
-
-- [ ] `npm run verify` (lint, typecheck, unit tests, build) passes.
-- [ ] `npm run test:e2e` passes and covers: dashboard shows a PLN total and the
-      offline-rates badge; `/import?source=v7` lists `UNKNOWN_CURRENCY` for `P-014`;
-      `/compare` (v7 → v7-ania) shows `P-011` removed and `P-019` added;
-      at least one breached limit is highlighted for `v7-ania` (P-016).
-- [ ] Every finding in §3.5 is covered by a unit test; valid-position counts match.
-- [ ] With `RATES_SOURCE=auto` and no network the app still works and shows the
-      fallback warning; with network it shows live NBP rates.
-- [ ] No file in `data/` was modified; no secrets; no new runtime dependencies
-      beyond shadcn/ui's own (`class-variance-authority`, `clsx`/`tailwind-merge` or `cn`,
-      `lucide-react`, `tw-animate-css`, `shadcn`, Radix/Base UI packages).
-- [ ] `README.md` has a short "Status" section describing what was built.
+- [ ] `npm run verify` (lint, typecheck, unit tests, build) and `npm run test:e2e` pass.
+- [ ] Every value in the §3 reference table is asserted in a unit test.
+- [ ] All four pages render without console errors. All time-series charts use Lightweight
+      Charts v5 with the TradingView attribution logo visible; the histogram, contributions
+      and stress charts use shadcn charts (Recharts); the correlation map is a Tailwind grid.
+- [ ] Changing weights updates every page consistently through the URL.
+- [ ] The app works with the network disconnected (after `npm install`).
+- [ ] `data/` is unchanged; no secrets; dependencies limited to §1 plus what shadcn/ui adds.
+- [ ] `README.md` has a short "Status" section.

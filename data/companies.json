@@ -1,0 +1,147 @@
+[
+  {
+    "ticker": "AAPL",
+    "name": "Apple Inc.",
+    "sector": "Technology"
+  },
+  {
+    "ticker": "MSFT",
+    "name": "Microsoft Corp.",
+    "sector": "Technology"
+  },
+  {
+    "ticker": "GOOGL",
+    "name": "Alphabet Inc. (Class A)",
+    "sector": "Technology"
+  },
+  {
+    "ticker": "FB",
+    "name": "Facebook, Inc.",
+    "sector": "Technology"
+  },
+  {
+    "ticker": "NVDA",
+    "name": "NVIDIA Corp.",
+    "sector": "Technology"
+  },
+  {
+    "ticker": "INTC",
+    "name": "Intel Corp.",
+    "sector": "Technology"
+  },
+  {
+    "ticker": "CSCO",
+    "name": "Cisco Systems, Inc.",
+    "sector": "Technology"
+  },
+  {
+    "ticker": "IBM",
+    "name": "International Business Machines Corp.",
+    "sector": "Technology"
+  },
+  {
+    "ticker": "JPM",
+    "name": "JPMorgan Chase & Co.",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "BAC",
+    "name": "Bank of America Corp.",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "GS",
+    "name": "Goldman Sachs Group, Inc.",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "JNJ",
+    "name": "Johnson & Johnson",
+    "sector": "Health Care"
+  },
+  {
+    "ticker": "PFE",
+    "name": "Pfizer Inc.",
+    "sector": "Health Care"
+  },
+  {
+    "ticker": "LLY",
+    "name": "Eli Lilly and Co.",
+    "sector": "Health Care"
+  },
+  {
+    "ticker": "UNH",
+    "name": "UnitedHealth Group Inc.",
+    "sector": "Health Care"
+  },
+  {
+    "ticker": "XOM",
+    "name": "Exxon Mobil Corp.",
+    "sector": "Energy"
+  },
+  {
+    "ticker": "CVX",
+    "name": "Chevron Corp.",
+    "sector": "Energy"
+  },
+  {
+    "ticker": "KO",
+    "name": "The Coca-Cola Co.",
+    "sector": "Consumer Staples"
+  },
+  {
+    "ticker": "PEP",
+    "name": "PepsiCo, Inc.",
+    "sector": "Consumer Staples"
+  },
+  {
+    "ticker": "PG",
+    "name": "Procter & Gamble Co.",
+    "sector": "Consumer Staples"
+  },
+  {
+    "ticker": "WMT",
+    "name": "Walmart Inc.",
+    "sector": "Consumer Staples"
+  },
+  {
+    "ticker": "AMZN",
+    "name": "Amazon.com, Inc.",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "ticker": "MCD",
+    "name": "McDonald's Corp.",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "ticker": "NKE",
+    "name": "Nike, Inc.",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "ticker": "DIS",
+    "name": "The Walt Disney Co.",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "ticker": "BA",
+    "name": "Boeing Co.",
+    "sector": "Industrials"
+  },
+  {
+    "ticker": "CAT",
+    "name": "Caterpillar Inc.",
+    "sector": "Industrials"
+  },
+  {
+    "ticker": "GE",
+    "name": "General Electric Co.",
+    "sector": "Industrials"
+  },
+  {
+    "ticker": "VZ",
+    "name": "Verizon Communications Inc.",
+    "sector": "Telecommunications"
+  }
+]
