@@ -5,9 +5,23 @@ US stocks valued in PLN — then extend it with your own ideas.
 
 ## Requirements
 
-Node.js 20.9+ (22 LTS recommended), Git, the GitHub Copilot app.
+Node.js 20.9+ (22 LTS recommended) and npm. The GitHub Copilot app is optional for running the dashboard.
 
-## Start
+## Status
+
+The base app is implemented: portfolio and benchmark, company charts, risk analysis, and seven
+stress tests. Portfolio weights can be edited on Pulpit and are shared between pages through the URL.
+After installing dependencies, the app only reads the bundled historical data; no API key or internet connection is needed.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open [localhost:3000](http://localhost:3000). To verify the app, run `npm run verify`, then
+`npm run setup:browsers` if Chromium is missing, and `npm run test:e2e`.
+
+## Workshop
 
 1. `git clone https://github.com/v-fidelusaleksander/copilot-workshop-capstone.git`
 2. Open the folder in the GitHub Copilot app and **trust it** when asked (this starts the MCP servers).
