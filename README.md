@@ -67,13 +67,13 @@ Public skills only, committed to the repo so they work without extra setup.
 Copilot loads them automatically when a task matches (or invoke them by name, e.g.
 `/impeccable polish`).
 
-| Skill | Source | What it is for |
+| Skill folder | Source | What it is for |
 |---|---|---|
 | `shadcn` | [shadcn-ui/ui](https://github.com/shadcn-ui/ui/tree/main/skills/shadcn) (MIT) | adding and composing shadcn/ui components |
 | `impeccable` | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) (Apache-2.0) | design critique, audit, polish, typography, colour, motion |
 | `web-design-guidelines` | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) | UI/UX/accessibility review against Vercel's Web Interface Guidelines |
-| `react-best-practices` | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) | React/Next.js performance and correctness rules |
-| `composition-patterns` | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) | React component composition patterns |
+| `react-best-practices` (skill name `vercel-react-best-practices`) | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) | React/Next.js performance and correctness rules |
+| `composition-patterns` (skill name `vercel-composition-patterns`) | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) | React component composition patterns |
 | `caveman` | [JuliusBrussee/caveman](https://github.com/JuliusBrussee/caveman) (Apache-2.0) | terse answers — say *"caveman mode"*, stop with *"normal mode"* |
 
 Pinned upstream commits and licences: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
